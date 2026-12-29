@@ -562,6 +562,9 @@ async function startGame(files) {
         await Promise.allSettled(ending.getAnimations().map(animation => animation.finished));
         simulation.hidden = true;
         renderer.setAnimationLoop(null);
+        setTimeout(() => {
+            window.location.href = "./level - 2/index.html";
+        }, 2500);
     }
     function advanceMission(delta) {
         if (missionState === "running") {
