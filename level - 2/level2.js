@@ -141,8 +141,7 @@ window.addEventListener("mousemove", (e) => {
 // Entities
 let islandMesh = null;
 const terrainMeshes = [];
-const raycaster = new THREE.Raycaster();
-const downDir = new THREE.Vector3(0, -1, 0);
+const terrainHeightGrid = new Map();
 
 const playerGroup = new THREE.Group();
 scene.add(playerGroup);
@@ -153,13 +152,40 @@ let lzMesh = null;
 let lzPosition = new THREE.Vector3();
 
 function getTerrainHeight(x, z) {
-    if (terrainMeshes.length === 0) return 0;
-    raycaster.set(new THREE.Vector3(x, 300, z), downDir);
-    const hits = raycaster.intersectObjects(terrainMeshes, true);
-    if (hits.length > 0) {
-        return hits[0].point.y;
+    const gridX = Math.round(x);
+    const gridZ = Math.round(z);
+    const exact = terrainHeightGrid.get(`${gridX},${gridZ}`);
+    if (exact !== undefined) return exact;
+
+    let nearestHeight = null;
+    let nearestDistanceSq = 2.01;
+    for (let offsetX = -1; offsetX <= 1; offsetX++) {
+        for (let offsetZ = -1; offsetZ <= 1; offsetZ++) {
+            const distanceSq = offsetX * offsetX + offsetZ * offsetZ;
+            if (distanceSq >= nearestDistanceSq) continue;
+            const height = terrainHeightGrid.get(`${gridX + offsetX},${gridZ + offsetZ}`);
+            if (height !== undefined) {
+                nearestHeight = height;
+                nearestDistanceSq = distanceSq;
+            }
+        }
     }
-    return 0;
+    return nearestHeight;
+}
+
+function buildTerrainHeightGrid() {
+    const point = new THREE.Vector3();
+    for (const mesh of terrainMeshes) {
+        const positions = mesh.geometry.attributes.position;
+        for (let i = 0; i < positions.count; i++) {
+            point.fromBufferAttribute(positions, i).applyMatrix4(mesh.matrixWorld);
+            const key = `${Math.round(point.x)},${Math.round(point.z)}`;
+            const previous = terrainHeightGrid.get(key);
+            if (previous === undefined || point.y > previous) {
+                terrainHeightGrid.set(key, point.y);
+            }
+        }
+    }
 }
 
 function showMessage(text) {
@@ -239,7 +265,18 @@ async function loadAssets() {
 
     const islandGltf = await loader.loadAsync("../3D/little_saint_james.glb");
     islandMesh = islandGltf.scene;
-    islandMesh.traverse((child) => {
+    const islandLand = islandMesh.children.find((child) => child.name.includes("LiDAR")) || islandMesh;
+    const landBounds = new THREE.Box3().setFromObject(islandLand);
+    landBounds.getCenter(state.islandCenter);
+    islandMesh.position.sub(state.islandCenter);
+    islandMesh.updateMatrixWorld(true);
+    state.islandBounds.setFromObject(islandLand);
+    state.islandBounds.getCenter(state.islandCenter);
+    const size = new THREE.Vector3();
+    state.islandBounds.getSize(size);
+    state.islandRadius = Math.max(size.x, size.z) * 0.42;
+
+    islandLand.traverse((child) => {
         if (child.isMesh) {
             child.receiveShadow = true;
             child.castShadow = true;
@@ -247,12 +284,7 @@ async function loadAssets() {
         }
     });
     scene.add(islandMesh);
-
-    state.islandBounds.setFromObject(islandMesh);
-    state.islandBounds.getCenter(state.islandCenter);
-    const size = new THREE.Vector3();
-    state.islandBounds.getSize(size);
-    state.islandRadius = Math.max(size.x, size.z) * 0.42;
+    buildTerrainHeightGrid();
 
     progressBar.style.width = "55%";
     loadingText.textContent = "Deploying Vanguard 1…";
@@ -281,24 +313,19 @@ async function loadAssets() {
     loadingText.textContent = "Spawning squad beacons & patrols…";
 
     // Place player near center-south
-    const startX = state.islandCenter.x;
-    const startZ = state.islandCenter.z + state.islandRadius * 0.25;
-    playerGroup.position.set(startX, getTerrainHeight(startX, startZ), startZ);
+    // These points are on the LiDAR land mesh, away from the surrounding ocean.
+    const start = new THREE.Vector2(0, 150);
+    playerGroup.position.set(start.x, getTerrainHeight(start.x, start.y), start.y);
 
-    // 4 Beacons around the island
-    const r = state.islandRadius * 0.45;
-    const offsets = [
-        [r * 0.8, -r * 0.4],
-        [-r * 0.85, -r * 0.3],
-        [r * 0.45, r * 0.7],
-        [-r * 0.5, r * 0.65]
+    const beaconLocations = [
+        [70, 200],
+        [-50, 280],
+        [-120, 330],
+        [-180, 360]
     ];
-    offsets.forEach(([ox, oz], idx) => {
-        createBeacon(state.islandCenter.x + ox, state.islandCenter.z + oz, idx);
-    });
+    beaconLocations.forEach(([x, z], idx) => createBeacon(x, z, idx));
 
-    // Extraction LZ
-    createExtractionLZ(state.islandCenter.x, state.islandCenter.z - r * 0.85);
+    createExtractionLZ(0, 250);
 
     // Hostile patrols using TacticalSoldier.glb
     let soldierTemplate = null;
@@ -312,10 +339,9 @@ async function loadAssets() {
         soldierTemplate = null;
     }
 
-    for (let i = 0; i < 4; i++) {
-        const angle = (i / 4) * Math.PI * 2 + 0.4;
-        const cx = state.islandCenter.x + Math.cos(angle) * r * 0.6;
-        const cz = state.islandCenter.z + Math.sin(angle) * r * 0.6;
+    const patrolLocations = [[20, 210], [-90, 285], [-155, 345], [-20, 255]];
+    for (let i = 0; i < patrolLocations.length; i++) {
+        const [cx, cz] = patrolLocations[i];
         const enemyGroup = new THREE.Group();
         if (soldierTemplate) {
             enemyGroup.add(soldierTemplate.clone());
@@ -333,7 +359,7 @@ async function loadAssets() {
             group: enemyGroup,
             origin: new THREE.Vector3(cx, 0, cz),
             phase: i * 1.5,
-            radius: 10 + i * 2
+            radius: 7 + i
         });
     }
 
@@ -493,8 +519,15 @@ function animate() {
         if (move.lengthSq() > 0) {
             move.normalize();
             const speed = keys.has("ShiftLeft") || keys.has("ShiftRight") ? 20 : 12;
-            playerGroup.position.addScaledVector(move, speed * dt);
-            playerGroup.rotation.y = Math.atan2(move.x, move.z);
+            const nextX = playerGroup.position.x + move.x * speed * dt;
+            const nextZ = playerGroup.position.z + move.z * speed * dt;
+            const nextY = getTerrainHeight(nextX, nextZ);
+            if (nextY !== null && nextY > 0.5) {
+                playerGroup.position.set(nextX, nextY, nextZ);
+                playerGroup.rotation.y = Math.atan2(move.x, move.z);
+            } else {
+                showMessage("Coastline reached. Stay on the island.");
+            }
         }
 
         // Clamp to island bounds
@@ -507,14 +540,13 @@ function animate() {
             playerGroup.position.z = state.islandCenter.z + dz * k;
         }
 
-        playerGroup.position.y = getTerrainHeight(playerGroup.position.x, playerGroup.position.z);
-
         // Update patrols
         for (const p of patrols) {
             p.phase += dt * 0.7;
             const nx = p.origin.x + Math.cos(p.phase) * p.radius;
             const nz = p.origin.z + Math.sin(p.phase) * p.radius;
-            p.group.position.set(nx, getTerrainHeight(nx, nz), nz);
+            const patrolHeight = getTerrainHeight(nx, nz);
+            p.group.position.set(nx, patrolHeight ?? p.group.position.y, nz);
             p.group.rotation.y = -p.phase;
 
             if (p.group.position.distanceTo(playerGroup.position) < 3.0 && state.damageCooldown <= 0) {
