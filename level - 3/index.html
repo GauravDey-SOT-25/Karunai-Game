@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/png" href="../Images/favicon.png">
+    <link rel="stylesheet" href="level3.css">
+    <title>Signal Fire | Karunai Rescue Command — Chapter 03</title>
+</head>
+<body>
+    <main id="simulation">
+        <div id="scene-container"></div>
+        <div class="survey-frame" aria-hidden="true"></div>
+        <div class="survey-caption">
+            <span class="registration" aria-hidden="true"></span>
+            <div><small>GROUND RECON</small><b>Karunai Island — Sector 02</b></div>
+        </div>
+
+        <div id="top-controls">
+            <button id="pause-button" type="button" hidden>Pause</button>
+            <button id="sound-button" type="button" aria-pressed="true"><span id="sound-state">Sound on</span></button>
+        </div>
+
+        <section id="mission-panel" aria-labelledby="mission-title">
+            <header class="command">
+                <img class="command-photo" src="../assets/main.png" width="640" height="360" alt="">
+                <span>Karunai Rescue Command<small>Chapter 03 · Rescue</small></span>
+            </header>
+            <div class="order">
+                <div class="order-line"><span>Operation order</span><span>Chapter 03</span></div>
+                <h1 id="mission-title">Signal<br>Fire</h1>
+                <dl class="manifest">
+                    <div><dt>Callsign</dt><dd>Vanguard 1</dd></div>
+                    <div><dt>Tasking</dt><dd>Activate &amp; Hold</dd></div>
+                    <div><dt>Objectives</dt><dd>3 Relays + Holdout</dd></div>
+                </dl>
+            </div>
+            <div class="tasking">
+                <div class="readout"><strong id="mission-stage">Mission brief</strong><span id="mission-clock">04:00</span></div>
+                <p id="mission-guide">Activate all 3 rescue relays, avoid hostile patrols, then hold the Extraction LZ until the rescue aircraft arrives.</p>
+                <p id="mission-message" role="status"></p>
+                <button id="start-button" type="button" disabled>Begin Rescue Operation</button>
+            </div>
+        </section>
+
+        <div class="callsign"><span>Callsign</span>Vanguard 1</div>
+
+        <div id="hud-strip" hidden>
+            <div class="instrument"><small>RELAYS</small><strong id="beacon-count">0 / 3</strong></div>
+            <div class="instrument"><small>HEALTH</small><strong id="health-readout">100%</strong></div>
+            <div class="instrument"><small>TIMER</small><strong id="timer-readout">04:00</strong></div>
+            <div class="instrument"><small>TARGET</small><strong id="target-dist">—</strong></div>
+        </div>
+
+        <aside id="map-panel" aria-label="Tactical ground map" hidden>
+            <canvas id="tactical-map" width="240" height="240"></canvas>
+            <div class="map-foot"><span>Objective</span><strong id="map-objective">Activate Relays</strong></div>
+        </aside>
+
+        <div id="control-hint" hidden>
+            <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Move</span>
+            <span><kbd>Shift</kbd> Sprint</span>
+            <span><kbd>Mouse</kbd> / <kbd>Q</kbd><kbd>E</kbd> Look</span>
+            <span><kbd>Space</kbd> Interact</span>
+        </div>
+    </main>
+
+    <section id="chapter-end" aria-labelledby="end-title" tabindex="-1" hidden>
+        <div class="end-card">
+            <p class="end-kicker">OPERATION GROUNDFALL</p>
+            <h2 id="end-title">EXTRACTION COMPLETE</h2>
+            <p id="end-summary">All 3 rescue relays are active. Vanguard 1 held the LZ until rescue arrived.</p>
+            <div class="end-actions">
+                <button id="replay-button" type="button">Replay Chapter 03</button>
+                <a class="end-link" href="../level - 2/index.html">Return to Chapter 02</a>
+                <a class="end-link" href="../terrain.html">Return to Chapter 01</a>
+                <a class="end-link" href="../index.html">Campaign Menu</a>
+            </div>
+        </div>
+    </section>
+
+    <div id="loading-screen">
+        <img class="command-photo" src="../assets/air-command-flypast.png" width="640" height="360" alt="">
+        <strong>Signal Fire · Chapter 03</strong>
+        <div id="loading-text" role="status">Loading Karunai terrain…</div>
+        <div id="progress-track"><div id="progress-bar"></div></div>
+    </div>
+
+    <script type="importmap">
+    {
+        "imports": {
+            "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+            "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+        }
+    }
+    </script>
+    <script type="module" src="level3.js"></script>
+</body>
+</html>
