@@ -29,7 +29,8 @@ export default defineConfig({
                 intro: resolve("intro.html"),
                 terrain: resolve("terrain.html"),
                 level2: resolve("level - 2/index.html"),
-                level3: resolve("level - 3/index.html")
+                level3: resolve("level - 3/index.html"),
+                level4: resolve("level - 4/index.html")
             }
         }
     }
